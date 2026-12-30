@@ -32,10 +32,11 @@ HERE = Path(__file__).parent
 RESULTS = HERE / "results"
 SCENARIOS = {
     "1 Grid only": "grid_only_scenario",
-    "2 Roof solar + battery": "PVroof_plus_battery_scenario",
+    "2 Roof solar + grid": "PVroof_grid_scenario",
     "3 Roof solar + battery + grid": "PVroof_battery_grid_scenario",
-    "4 Roof and land solar + battery": "PVroof_PVland_battery_scenario",
-    # Not in the report
+    "4 Roof solar + battery": "PVroof_plus_battery_scenario",
+    "5 Roof and land solar + battery": "PVroof_PVland_battery_scenario",
+    # Not in the results of the README
     "Roof solar only": "PVroof_only_scenario",
     "Roof and land solar + battery + grid": "PVroof_PVland_battery_grid_scenario",
 }

@@ -76,7 +76,7 @@ def sources_chart(table, names):
             insidetextanchor="middle", textangle=0, textfont=dict(color=DARK),
             hovertemplate=f"{label}: %{{x:.0f}} GWh<extra>%{{y}}</extra>")
     fig.update_layout(barmode="stack")
-    fig = style(fig, 330, x="GWh per year")
+    fig = style(fig, 390, x="GWh per year")
     return fig.update_yaxes(autorange="reversed", showgrid=False)
 
 
@@ -87,7 +87,7 @@ def cost_chart(table, names):
         y=names, x=v, orientation="h", marker_color=BLUE, text=[f"{a:,.0f}" for a in v],
         textposition="outside", cliponaxis=False,
         hovertemplate="%{x:,.0f} million MXN per year<extra>%{y}</extra>"))
-    fig = style(fig, 290, x="Million MXN per year")
+    fig = style(fig, 350, x="Million MXN per year")
     fig.update_xaxes(range=[0, max(v) * 1.12])
     return fig.update_yaxes(autorange="reversed", showgrid=False)
 
@@ -139,12 +139,12 @@ def make(folder, table, scenarios):
     def load(name):
         return calliope.read_netcdf(folder / f"{scenarios[name].removesuffix('_scenario')}.nc")
 
-    names = [n for n in table.columns if n[0].isdigit()]  # the four numbered scenarios
+    names = [n for n in table.columns if n[0].isdigit()]  # the numbered scenarios
     everything = load("Roof and land solar + battery + grid")
     scenario_3 = "3 Roof solar + battery + grid"
     parts = [
         ("Cost per year", "Investment spread over the lifetime, electricity, upkeep and rent. "
-         "Scenario 2 looks cheap because it leaves part of the demand unmet.",
+         "Scenario 4 looks cheap because it leaves part of the demand unmet.",
          cost_chart(table, names)),
         ("Where the electricity comes from", "The total can be higher than the demand, because "
          "batteries lose some electricity.", sources_chart(table, names)),

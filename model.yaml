@@ -12,6 +12,7 @@ import: # Import other files from paths relative to this file
 scenarios:
     grid_only_scenario: ["grid_only"]
     PVroof_only_scenario: ["PVroof_only"]
+    PVroof_grid_scenario: ["PVroof_grid"]
     PVroof_plus_battery_scenario: ["PVroof_plus_battery"]
     PVroof_PVland_battery_scenario: ["PVroof_PVland_battery"]
     PVroof_battery_grid_scenario: ["PVroof_battery_grid"]
@@ -42,6 +43,10 @@ overrides:
 
     PVroof_PVland_battery:
         techs.supply_grid_power.active: false
+
+    PVroof_grid:
+        techs.pv_land.active: false
+        techs.battery.active: false
 
     PVroof_battery_grid:
         techs.pv_land.active: false
