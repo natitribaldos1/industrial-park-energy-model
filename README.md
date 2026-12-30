@@ -12,14 +12,14 @@ park's demand in every hour of a year?
 | `run.py` | Runs everything, in this order: demand, grid prices, a check of the input files, all six scenarios, the table and the charts |
 | `demand.py` | Makes the electricity demand of every hour from the number, size and working hours of the companies |
 | `grid_price.py` | Makes the grid price of every hour and the evening peak hours from the tariff for large connections |
-| `charts.py` | Makes the page with charts |
+| `charts.py` | Makes the tables, the figures and a page with more charts |
 | `model.yaml` | Connects everything and defines the scenarios |
 | `model_config/techs.yaml` | The technologies: costs, efficiency, lifetime and limits such as roof area |
 | `model_config/locations.yaml` | Which technologies the park can use |
 | `additional_math.yaml` | Adds the tariff's monthly power charge, the land rent and the ageing of the solar panels to Calliope's equations |
 | `data_tables/pv_resource.csv` | Input: what 1 kW of panels produces each hour (Renewables.ninja) |
 | `data_tables/tariff_dist_bajio_2026.csv` | Input: the monthly prices of the tariff |
-| `results/results.csv` | The results below in full |
+| `results/` | The results: the full table (`results.csv`), a short table and two figures |
 | Other files in `data_tables/` | Made by `demand.py` and `grid_price.py`. Don't edit them, the next run replaces them |
 
 ## Run it
@@ -32,24 +32,30 @@ After every change, one command does everything in about 2 minutes:
 
     python run.py
 
-It puts the table (`table.csv`), the charts (`charts.html`, opens in any browser) and the
-results of every hour in `results/latest/`. Each run replaces the one before. To also keep
-the table, give it a name:
+It puts the tables (`table.csv` and `table.md`), the figures (`cost_per_kwh.svg` and
+`working_day.svg`), a page with more charts (`charts.html`, opens in any browser) and the results
+of every hour in `results/latest/`. Each run replaces the one before. To also keep the tables and
+figures, give them a name:
 
     python run.py --save new_battery_price
+
+The files in `results/` come from `python run.py --save results`.
 
 The solver, HiGHS, is free and comes with Calliope. With a Gurobi licence, add
 `--solver gurobi`.
 
 ## Results
 
-| Scenario | Demand met | MXN per kWh | Tonnes of CO₂ per year | Payback |
-| --- | --- | --- | --- | --- |
-| 1. Grid only | 100% | 2.40 | 110,000 | – |
-| 2. Rooftop solar and grid | 100% | 1.91 | 63,000 | 4.5 years |
-| 3. Rooftop solar, batteries and grid | 100% | 1.80 | 60,000 | 5.1 years |
-| 4. Rooftop solar and batteries | 51% | 3.85 | 0 | – |
-| 5. Rooftop and land solar, batteries | 100% | 5.14 | 0 | 24 years |
+The scenarios side by side are in [results_table.md](results/results_table.md), and the full
+results in [results.csv](results/results.csv). The code makes these files and both figures.
+
+**What the electricity costs in each scenario, in MXN per kWh**
+
+![Bar chart of the cost per kWh in each scenario](results/results_cost_per_kwh.svg)
+
+**Where the electricity comes from on an average working day in scenario 3**
+
+![Column chart of solar, battery and grid electricity in each hour of the day](results/results_working_day.svg)
 
 The model has one more scenario, with everything: roof solar, land solar, batteries and the grid. It
 builds no land solar, so its result is the same as scenario 3.

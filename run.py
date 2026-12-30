@@ -1,13 +1,16 @@
 """Run the whole model: demand, grid prices, all scenarios, table and charts.
 
     python run.py                        everything, about 2 minutes
-    python run.py --save new_battery     also keep the table as results/new_battery.csv
+    python run.py --save new_battery     also keep the tables and figures, as results/new_battery...
     python run.py --solver gurobi        use Gurobi, which needs a licence
 
 Everything goes to results/latest/, and each run replaces the one before:
-    table.csv       the main results of every scenario
-    charts.html     the same results as charts, opens in any browser
-    *.nc            the results of every hour, one file per scenario
+    table.csv           the main results of every scenario
+    table.md            a short table of the numbered scenarios, ready for a web page
+    cost_per_kwh.svg    figure: the cost of the electricity in each scenario
+    working_day.svg     figure: where the electricity comes from on an average working day
+    charts.html         more charts and all results, opens in any browser
+    *.nc                the results of every hour, one file per scenario
 
 Without --solver it uses the one in model.yaml: HiGHS, which is free and comes with
 Calliope. Both solvers solve the same equations.
@@ -31,13 +34,13 @@ warnings.filterwarnings("ignore", module="calliope|pandas")
 HERE = Path(__file__).parent
 RESULTS = HERE / "results"
 SCENARIOS = {
-    "1 Grid only": "grid_only_scenario",
-    "2 Roof solar + grid": "PVroof_grid_scenario",
-    "3 Roof solar + battery + grid": "PVroof_battery_grid_scenario",
-    "4 Roof solar + battery": "PVroof_plus_battery_scenario",
-    "5 Roof and land solar + battery": "PVroof_PVland_battery_scenario",
-    # Not in the results of the README
-    "Roof and land solar + battery + grid": "PVroof_PVland_battery_grid_scenario",
+    "1. Grid only": "grid_only_scenario",
+    "2. Rooftop solar and grid": "PVroof_grid_scenario",
+    "3. Rooftop solar, batteries and grid": "PVroof_battery_grid_scenario",
+    "4. Rooftop solar and batteries": "PVroof_plus_battery_scenario",
+    "5. Rooftop and land solar, batteries": "PVroof_PVland_battery_scenario",
+    # Without a number, so not in table.md and the figures
+    "Rooftop and land solar, batteries and grid": "PVroof_PVland_battery_grid_scenario",
 }
 # Stop once within 0.2% of the best possible cost
 GAP = {"highs": {"mip_rel_gap": 0.002}, "gurobi": {"MIPGap": 0.002}}
@@ -124,7 +127,7 @@ def add_payback(table):
 
     Without interest. It stays empty if there is no investment or some demand is unmet.
     """
-    grid_only = table.loc["running_M_MXN_per_year", "1 Grid only"]
+    grid_only = table.loc["running_M_MXN_per_year", "1. Grid only"]
     for name, column in table.items():
         saving = grid_only - column["running_M_MXN_per_year"]
         if column["investment_M_MXN"] > 0 and column["unmet_GWh"] < 0.001 and saving > 0:
@@ -133,7 +136,7 @@ def add_payback(table):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--save", metavar="NAME", help="also keep the table as results/NAME.csv")
+    p.add_argument("--save", metavar="NAME", help="also keep the tables and figures as results/NAME...")
     p.add_argument("--solver", choices=GAP, help="default is the one in model.yaml")
     args = p.parse_args()
 
@@ -161,5 +164,7 @@ if __name__ == "__main__":
     new.rename(latest)
     if args.save:
         table.to_csv(RESULTS / f"{args.save}.csv")
+        for file in charts.PAGE_FILES:
+            shutil.copy(latest / file, RESULTS / f"{args.save}_{file}")
     print(table.iloc[1:].astype(float).round(2).to_string(na_rep="-"))
-    print("Table and charts:", latest)
+    print("Tables and charts:", latest)
