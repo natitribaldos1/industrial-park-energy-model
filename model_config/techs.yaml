@@ -15,7 +15,7 @@ templates:
         flow_out_parasitic_eff: 1
 
         # Ageing: panels lose about 0.75% of their output each year. NREL measured this on more than
-        # 1,700 US solar sites: nrel.gov/docs/fy22osti/81314.pdf. solar_ageing.yaml works out the effect.
+        # 1,700 US solar sites: nrel.gov/docs/fy22osti/81314.pdf. additional_math.yaml works out the effect.
         output_loss_per_year: 0.0075
 
         flow_cap_max: .inf
@@ -78,7 +78,7 @@ techs:
 
         # Rent of the land = rent per hectare / m2 in a hectare = 25,000 / 10,000 = 2.5
         # Solar parks in Mexico pay 20,000 to 25,000 MXN per hectare per year, says Hidalgo's energy
-        # agency. power_charge.yaml adds the rent to the yearly costs.
+        # agency. additional_math.yaml adds the rent to the yearly costs.
         cost_land_rent: # Unit: Mexican Pesos/m2 per year
             data: 2.5
             index: monetary
@@ -118,7 +118,7 @@ techs:
         # Energy: data_tables/grid_price.csv has the price of every hour in MXN/kWh,
         # 1.08 at night, 1.76 by day and 2.08 in the evening peak. model.yaml loads it.
         # Power: this charge in MXN per kW per month = average of the 12 monthly values in the
-        # "capacity" column of data_tables/tariff_dist_bajio_2026.csv. power_charge.yaml has the rules.
+        # "capacity" column of data_tables/tariff_dist_bajio_2026.csv. additional_math.yaml has the rules.
         capacity_price: 393.25
 
         # 0.45 kg CO2/kWh: close to the official 0.444.

@@ -1,7 +1,7 @@
 """Run the whole model: demand, grid prices, all scenarios, table and charts.
 
     python run.py                        everything, about 2 minutes
-    python run.py --save 18_new_battery  also keep the table as results/18_new_battery.csv
+    python run.py --save new_battery     also keep the table as results/new_battery.csv
     python run.py --solver gurobi        use Gurobi, which needs a licence
 
 Everything goes to results/latest/, and each run replaces the one before:

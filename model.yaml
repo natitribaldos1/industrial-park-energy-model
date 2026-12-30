@@ -59,10 +59,9 @@ config:
             timesteps: ["2019-01-01", "2019-12-31"] # Subset of timesteps   
         mode: base # Choices: base, operate, spores
         math_paths:
-            power_charge: power_charge.yaml # CFE's monthly power charge
-            solar_ageing: solar_ageing.yaml # solar panels produce less each year
-        extra_math: [power_charge, solar_ageing]
-        pre_validate_math_strings: true # check these two files for typing mistakes before the run
+            additional_math: additional_math.yaml # CFE's monthly power charge, and solar panels that produce less each year
+        extra_math: [additional_math]
+        pre_validate_math_strings: true # check that file for typing mistakes before the run
     build:
         ensure_feasibility: false # all demand must be met; two scenarios above change this
         backend: highs # free solver that comes with Calliope
@@ -94,7 +93,7 @@ data_definitions:
     # of Mexico's finance ministry for public projects since 2014 (asf.gob.mx, audit 2020-24), and the
     # careful end of the sources. Bank loans cost about 8% without inflation (HR Ratings, 2026) and
     # large solar projects 5.5 to 7.5% (IEA, 2024: iea.org/reports/cost-of-capital-observatory).
-    # results/15_interest_rate_7_percent.csv shows a test with 7%.
+    # In an earlier test, 7% made scenario 3 about 10% cheaper.
     cost_interest_rate:
         data: 0.10
         index: monetary
@@ -125,7 +124,7 @@ data_tables:
         add_dims:
             inputs: cost_source_use
             techs: supply_grid_power
-    evening_peak_hours: # the hours that count for the monthly power charge, see power_charge.yaml
+    evening_peak_hours: # the hours that count for the monthly power charge, see additional_math.yaml
         table: data_tables/evening_peak_hours.csv
         rows: [timesteps, month]
         columns: inputs

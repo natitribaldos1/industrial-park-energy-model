@@ -8,7 +8,7 @@ data_tables/tariff_dist_bajio_2026.csv. The script writes:
   data_tables/grid_price.csv          MXN per kWh: one price for night, one for day and
                                       one for the evening peak
   data_tables/evening_peak_hours.csv  the evening peak hours and their month, used for
-                                      the monthly power charge in power_charge.yaml
+                                      the monthly power charge in additional_math.yaml
 Prices: the monthly tariffs in the Diario Oficial, for example January 2026:
 sidof.segob.gob.mx/notas/docFuente/5779203. An energy price is the sum of transmission
 (0.1801), CENACE (0.0076), supplier (0.0069) and generation.

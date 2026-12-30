@@ -1,3 +1,6 @@
+# Two additions to Calliope's own equations: the monthly power charge and the ageing of the panels.
+#
+# 1. THE POWER CHARGE
 # The monthly power charge of CFE's tariff for large connections (DIST), added to Calliope's
 # equations. It is paid for each kW, every month. CFE looks at two numbers of kW:
 #   highest kW   the most power taken from the grid in the evening peak hours of the month
@@ -6,6 +9,18 @@
 # all 12 months: the formula kW, or the highest kW if a battery can bring that down.
 # Load factor 0.74: sidof.segob.gob.mx/notas/docFuente/5783862, table 2
 # It also adds the rent of the land for solar, because both are part of the same yearly costs.
+#
+# 2. THE AGEING OF THE SOLAR PANELS
+# Solar panels produce a little less each year. The model has one typical year, so it needs one
+# number for the output that is left over the whole lifetime. Each year counts for as much as its
+# money is worth today, because Calliope spreads the investment over the lifetime in the same way:
+#
+#   year n      output (1 - loss)^(n - 1), and 1 peso is worth 1 / (1 + interest)^n today
+#   output left = sum over all years of (output x worth) / sum over all years of (worth)
+#
+# The formula below is the short way to write those two sums. With a loss of 0.75% per year, 10%
+# interest and 25 years it gives 0.946. It follows the interest rate in model.yaml and the lifetime
+# in techs.yaml, so there is no number to update here. The interest rate must be above 0.
 
 dimensions:
   month:
@@ -15,6 +30,7 @@ dimensions:
     iterator: month
 
 parameters:
+  # 1. The power charge
   cost_land_rent:
     default: .nan
     title: Rent of the land, MXN per m2 per year
@@ -32,6 +48,11 @@ parameters:
     # always enough: 47,636 kW / 0.74 = 64,373, rounded up. Raise it if demand.py prints a higher peak.
     default: 65000
     title: Larger than any difference between the highest kW and the formula kW
+
+  # 2. The ageing of the solar panels
+  output_loss_per_year:
+    default: .nan
+    title: Share of the output that is lost each year
 
 variables:
   capacity_kw:
@@ -55,6 +76,7 @@ variables:
       max: 1
 
 global_expressions:
+  # 1. The power charge
   formula_kw:
     title: kW that CFE works out from the energy of the month
     default: 0
@@ -93,6 +115,31 @@ global_expressions:
             sum(cost_om_annual * flow_cap, over=carriers) +
             cost_investment * cost_om_annual_investment_fraction
           )
+
+  # 2. The ageing of the solar panels
+  output_left:
+    title: Output that is left after ageing, averaged over the lifetime
+    default: 1
+    unit: fraction
+    foreach: [techs]
+    where: output_loss_per_year
+    order: -3
+    equations:
+      - expression: >-
+          $interest
+          * (1 - ((1 - output_loss_per_year) / (1 + $interest)) ** lifetime)
+          / (($interest + output_loss_per_year) * (1 - (1 + $interest) ** (0 - lifetime)))
+    sub_expressions:
+      interest:
+        - expression: cost_interest_rate[costs=monetary]
+  flow_out_inc_eff: # Calliope's own expression, with the ageing added for solar
+    where: flow_out
+    order: -2
+    equations:
+      - where: output_loss_per_year
+        expression: flow_out / (flow_out_eff * flow_out_parasitic_eff * output_left)
+      - where: NOT output_loss_per_year
+        expression: flow_out / (flow_out_eff * flow_out_parasitic_eff)
 
 constraints:
   capacity_kw_from_highest_kw:

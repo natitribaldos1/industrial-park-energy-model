@@ -16,10 +16,10 @@ park's demand in every hour of a year?
 | `model.yaml` | Connects everything and defines the scenarios |
 | `model_config/techs.yaml` | The technologies: costs, efficiency, lifetime and limits such as roof area |
 | `model_config/locations.yaml` | Which technologies the park can use |
-| `power_charge.yaml` | Adds the tariff's monthly power charge and the land rent to the model |
-| `solar_ageing.yaml` | Works out how much the solar panels produce over their lifetime, from their yearly loss and the interest rate |
+| `additional_math.yaml` | Adds the tariff's monthly power charge, the land rent and the ageing of the solar panels to Calliope's equations |
 | `data_tables/pv_resource.csv` | Input: what 1 kW of panels produces each hour (Renewables.ninja) |
 | `data_tables/tariff_dist_bajio_2026.csv` | Input: the monthly prices of the tariff |
+| `results/results.csv` | The results below in full |
 | Other files in `data_tables/` | Made by `demand.py` and `grid_price.py`. Don't edit them, the next run replaces them |
 
 ## Run it
@@ -36,7 +36,7 @@ It puts the table (`table.csv`), the charts (`charts.html`, opens in any browser
 results of every hour in `results/latest/`. Each run replaces the one before. To also keep
 the table, give it a name:
 
-    python run.py --save 19_new_battery_price
+    python run.py --save new_battery_price
 
 The solver, HiGHS, is free and comes with Calliope. With a Gurobi licence, add
 `--solver gurobi`.
@@ -53,9 +53,6 @@ The solver, HiGHS, is free and comes with Calliope. With a Gurobi licence, add
 In scenario 3, solar meets about 46% of the demand. The CO₂ covers electricity use only, not
 making the panels and batteries. The model treats the whole park as one grid connection,
 which is probably not how the park works today.
-
-`results/20_holidays_and_grid_limit.csv` holds these results in full. `results/00_original.csv`
-holds the results of the first version, and every later change has its own numbered table.
 
 ## Credits
 
