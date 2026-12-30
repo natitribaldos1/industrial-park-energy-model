@@ -11,7 +11,6 @@ import: # Import other files from paths relative to this file
 ##
 scenarios:
     grid_only_scenario: ["grid_only"]
-    PVroof_only_scenario: ["PVroof_only"]
     PVroof_grid_scenario: ["PVroof_grid"]
     PVroof_plus_battery_scenario: ["PVroof_plus_battery"]
     PVroof_PVland_battery_scenario: ["PVroof_PVland_battery"]
@@ -29,13 +28,7 @@ overrides:
         techs.battery.active: false
 
     # Without the grid, the roof alone can't meet the demand. ensure_feasibility: true lets
-    # these two scenarios leave some of it unmet, so the results show how much is missing.
-    PVroof_only:
-        config.build.ensure_feasibility: true
-        techs.supply_grid_power.active: false
-        techs.pv_land.active: false
-        techs.battery.active: false
-
+    # this scenario leave some of it unmet, so the results show how much is missing.
     PVroof_plus_battery:
         config.build.ensure_feasibility: true
         techs.supply_grid_power.active: false
@@ -68,7 +61,7 @@ config:
         extra_math: [additional_math]
         pre_validate_math_strings: true # check that file for typing mistakes before the run
     build:
-        ensure_feasibility: false # all demand must be met; two scenarios above change this
+        ensure_feasibility: false # all demand must be met; one scenario above changes this
         backend: highs # free solver that comes with Calliope
     solve:
         solver: highs

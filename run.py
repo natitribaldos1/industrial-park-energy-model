@@ -37,7 +37,6 @@ SCENARIOS = {
     "4 Roof solar + battery": "PVroof_plus_battery_scenario",
     "5 Roof and land solar + battery": "PVroof_PVland_battery_scenario",
     # Not in the results of the README
-    "Roof solar only": "PVroof_only_scenario",
     "Roof and land solar + battery + grid": "PVroof_PVland_battery_grid_scenario",
 }
 # Stop once within 0.2% of the best possible cost

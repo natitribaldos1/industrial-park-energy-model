@@ -9,7 +9,7 @@ park's demand in every hour of a year?
 
 | File | What it holds |
 | --- | --- |
-| `run.py` | Runs everything, in this order: demand, grid prices, a check of the input files, all seven scenarios, the table and the charts |
+| `run.py` | Runs everything, in this order: demand, grid prices, a check of the input files, all six scenarios, the table and the charts |
 | `demand.py` | Makes the electricity demand of every hour from the number, size and working hours of the companies |
 | `grid_price.py` | Makes the grid price of every hour and the evening peak hours from the tariff for large connections |
 | `charts.py` | Makes the page with charts |
@@ -50,6 +50,9 @@ The solver, HiGHS, is free and comes with Calliope. With a Gurobi licence, add
 | 3. Rooftop solar, batteries and grid | 100% | 1.80 | 60,000 | 5.1 years |
 | 4. Rooftop solar and batteries | 51% | 3.85 | 0 | – |
 | 5. Rooftop and land solar, batteries | 100% | 5.14 | 0 | 24 years |
+
+The model has one more scenario, with everything: roof solar, land solar, batteries and the grid. It
+builds no land solar, so its result is the same as scenario 3.
 
 Solar meets about 43% of the demand in scenario 2 and 46% in scenario 3. The CO₂ covers electricity use only, not
 making the panels and batteries. The model treats the whole park as one grid connection,
