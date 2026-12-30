@@ -1,0 +1,13 @@
+nodes:
+  # --8<-- [start:industrial_park]
+    industrial_park:
+        techs:
+            pv_rooftop:
+            pv_land:
+            battery:
+            demand_electricity:
+            supply_grid_power:
+        #available_area: 2800000 #units: m2, entire size of insutrial park (2,800,000)
+        #latitude: 20.567929 #for QueretaroBernardo Quintina (PIBQ)
+        #longitude:  -100.266000
+  # --8<-- [end:industrial_park]

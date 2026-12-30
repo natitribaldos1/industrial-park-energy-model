@@ -1,0 +1,40 @@
+# Solar panels produce a little less each year. The model has one typical year, so it needs one
+# number for the output that is left over the whole lifetime. Each year counts for as much as its
+# money is worth today, because Calliope spreads the investment over the lifetime in the same way:
+#
+#   year n      output (1 - loss)^(n - 1), and 1 peso is worth 1 / (1 + interest)^n today
+#   output left = sum over all years of (output x worth) / sum over all years of (worth)
+#
+# The formula below is the short way to write those two sums. With a loss of 0.75% per year, 10%
+# interest and 25 years it gives 0.946. It follows the interest rate in model.yaml and the lifetime
+# in techs.yaml, so there is no number to update here. The interest rate must be above 0.
+
+parameters:
+  output_loss_per_year:
+    default: .nan
+    title: Share of the output that is lost each year
+
+global_expressions:
+  output_left:
+    title: Output that is left after ageing, averaged over the lifetime
+    default: 1
+    unit: fraction
+    foreach: [techs]
+    where: output_loss_per_year
+    order: -3
+    equations:
+      - expression: >-
+          $interest
+          * (1 - ((1 - output_loss_per_year) / (1 + $interest)) ** lifetime)
+          / (($interest + output_loss_per_year) * (1 - (1 + $interest) ** (0 - lifetime)))
+    sub_expressions:
+      interest:
+        - expression: cost_interest_rate[costs=monetary]
+  flow_out_inc_eff: # Calliope's own expression, with the ageing added for solar
+    where: flow_out
+    order: -2
+    equations:
+      - where: output_loss_per_year
+        expression: flow_out / (flow_out_eff * flow_out_parasitic_eff * output_left)
+      - where: NOT output_loss_per_year
+        expression: flow_out / (flow_out_eff * flow_out_parasitic_eff)

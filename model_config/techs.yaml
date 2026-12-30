@@ -1,0 +1,193 @@
+##
+# TEMPLATES
+# Values that several technologies share. A technology uses them with "template: solar".
+##
+
+templates:
+    solar:
+        base_tech: supply
+        carrier_out: electricity
+
+        #For PV, per_cap means: the resource is given per unit of installed capacity. So if the resource value is 0.8, then 1 kW installed can produce up to 0.8 kW that hour
+        source_unit: per_cap
+
+        # inverter losses, originally 0.85 from example. But Renewables.ninja already accounts for 0.1 system loss so I updated this to 1
+        flow_out_parasitic_eff: 1
+
+        # Ageing: panels lose about 0.75% of their output each year. NREL measured this on more than
+        # 1,700 US solar sites: nrel.gov/docs/fy22osti/81314.pdf. solar_ageing.yaml works out the effect.
+        output_loss_per_year: 0.0075
+
+        flow_cap_max: .inf
+        lifetime: 25
+        cost_flow_cap: # Monetary cost of installing a unit of 'flow_cap'. Each technology sets its own price below
+            index: monetary
+            dims: costs
+        cost_om_annual: # Yearly upkeep: cleaning, inspections, repairs and insurance. Each technology sets its own value below
+            index: monetary
+            dims: costs
+
+        #Calliope internally will calculate flow_out ≤ flow_cap × source_use_max
+        #Where flow_cap = installed PV capacity (kW), source_use_max = solar resource (0–1)
+
+##
+# TECHNOLOGY DEFINITIONS
+##
+
+techs:
+
+   ##-Renewables-##
+   # --8<-- [start:pv]
+    pv_rooftop:
+        template: solar
+        name: "Solar photovoltaic power Rooftop"
+        color: "#F9D956"
+
+        # Usable roof = park area x share covered by roofs x usable share of the roofs
+        #             = 2,800,000 m2 x 0.30 x 0.60 = 504,000 m2
+        # The 30% was measured in Google My Maps. The 60% is our own estimate from several studies, most of
+        # which give 50 to 75%. NREL (2016) found 66% for large buildings and 49% for medium ones:
+        # nrel.gov/docs/fy16osti/65298.pdf. The rest is lost to shade, skylights, machines and edges.
+        area_use_max: 504000 #units: m2
+
+        # 7m2 of roof needed to fit 1kWp of panels. area used will be = 7×PV capacity in kW
+        area_use_per_flow_cap: 7 #units = m2
+
+        cost_flow_cap.data: 15000 # Unit: Mexican Pesos/KW peak (Mexico = 15000) (Germany = 670)
+
+        # Own middle value. Mexico's energy ministry (2025) gives 206 for large plants, US sources give
+        # 260 to 400 for roofs, and a Mexican installer gives less than 2% of the investment (300).
+        cost_om_annual.data: 250 # Unit: Mexican Pesos/kW per year
+
+    pv_land:
+        template: solar
+        name: "Solar photovoltaic power Land"
+        color: "#008000" #green
+
+        area_use_max: .inf #units: m2; no cap on area use for pv on land. Assumption is land outside the industrial park can be used.
+
+        # The whole site: panels, the space between rows, roads and edges. Own middle value for fixed
+        # panels. The panel field alone takes 11.5 m2 per kW (Berkeley Lab, US:
+        # escholarship.org/content/qt0gh8r85v/qt0gh8r85v.pdf). Whole sites in Mexico take 18 to 38, but
+        # many of those have panels that follow the sun, which need about 1.5 times more space.
+        area_use_per_flow_cap: 20 #units = m2
+
+        # The plant without the land. Mexico's energy ministry (2025) gives 1,017 USD, or 20,200 MXN.
+        # sidof.segob.gob.mx/notas/docFuente/5770297, table 3.1
+        cost_flow_cap.data: 20000 # Unit: Mexican Pesos/KW peak
+
+        # Rent of the land = rent per hectare / m2 in a hectare = 25,000 / 10,000 = 2.5
+        # Solar parks in Mexico pay 20,000 to 25,000 MXN per hectare per year, says Hidalgo's energy
+        # agency. power_charge.yaml adds the rent to the yearly costs.
+        cost_land_rent: # Unit: Mexican Pesos/m2 per year
+            data: 2.5
+            index: monetary
+            dims: costs
+
+        # Mexico's energy ministry (2025), large plants: 10.4 USD, or 206 MXN.
+        # sidof.segob.gob.mx/notas/docFuente/5770297, table 3.1
+        cost_om_annual.data: 200 # Unit: Mexican Pesos/kW per year
+
+    # --8<-- [end:pv]
+  
+    ##-National Grid-##
+    # --8<-- [start:supply_grid_power]
+    supply_grid_power:
+        name: "National grid import"
+        color: "#C5ABE3"
+        base_tech: supply
+        carrier_out: electricity
+        
+        #Unlimited energy can be drawn from the grid.
+        source_use_max: .inf
+        
+        # Largest power of the grid connection in kW. Own assumption: today's connection is just large
+        # enough for the highest demand of the year, 47,636 kW, rounded up. A larger one would need new
+        # lines and transformers, whose cost isn't in the model.
+        # demand.py prints the highest demand. If it goes above this limit, raise the limit too.
+        flow_cap_max: 48000
+        
+        #lifetime: 25 #not needed because grid is existing infrastructure
+        #cost_flow_cap: #commented out because we assume all demand is already met with existing infrastructure
+            #data: 15
+            #index: monetary
+            #dims: costs
+
+        # The whole park is one high-voltage connection, so it pays CFE's tariff for large
+        # connections (DIST, Bajio, 2026, without VAT). The tariff has two parts.
+        # Energy: data_tables/grid_price.csv has the price of every hour in MXN/kWh,
+        # 1.08 at night, 1.76 by day and 2.08 in the evening peak. model.yaml loads it.
+        # Power: this charge in MXN per kW per month = average of the 12 monthly values in the
+        # "capacity" column of data_tables/tariff_dist_bajio_2026.csv. power_charge.yaml has the rules.
+        capacity_price: 393.25
+
+        # 0.45 kg CO2/kWh: close to the official 0.444.
+        cost_source_use:
+            data: 0.45 # kg CO2/kWh
+            index: co2
+            dims: costs
+        
+    # --8<-- [end:supply_grid_power]
+
+    ##-DEMAND-##
+    # --8<-- [start:demand]
+    demand_electricity:
+        name: "Electrical demand"
+        color: "#072486"
+        base_tech: demand
+        carrier_in: electricity
+    # --8<-- [end:demand]
+    
+    
+    # --8<-- [start:battery]
+    battery:
+        name: "Battery storage"
+        color: "#3B61E3"
+        base_tech: storage
+        carrier_in: electricity
+        carrier_out: electricity
+        
+        # Power capacity. It limits how fast the battery can charge or discharge.
+        flow_cap_max: .inf # kW, setting an absurdly high number which won't actually constrain (50000)
+        
+        # Energy capacity in kWh. It limits how much electricity the battery can store.
+        storage_cap_max: .inf #kWh, setting an absurdly high number which won't actually constrain (200000)
+        
+        #flow_cap_per_storage_cap_max: 4
+        
+        # 85% round trip efficiency: of 100 kWh charged, 85 kWh come out. The loss is split
+        # equally over charging and discharging: square root of 0.85 = 0.922, as 0.922 x 0.922 = 0.85.
+        # Source: atb.nlr.gov/electricity/2025/utility-scale_battery_storage. Batteries measured
+        # in real use give 79 to 87%.
+        flow_out_eff: 0.922
+        flow_in_eff: 0.922
+        
+        storage_loss: 0 # No loss over time assumed
+        # Lazard (2026), CSIRO (2025-26) and Ember (2025) use 20 years. NREL uses 15 and calls it
+        # conservative. 20 years needs yearly upkeep, see the end of this block.
+        lifetime: 20 # years
+        
+        # A large four-hour battery in Mexico costs about 270 USD/kWh (Aurora, 2026: 260 to 280).
+        # About 28% of that is for power (kW) and 72% for storage (kWh), as in NREL (2025).
+        #   price in pesos     = 270 USD x 19.9 MXN per USD = 5,373 MXN/kWh
+        #   price per kW       = 5,373 x 0.28 x 4 hours     = 6,018, rounded to 6,000
+        #   price per kWh      = 5,373 x 0.72               = 3,869, rounded to 3,900
+        #This is the cost per kW of battery power capacity. Power (kW) → how fast it can charge/discharge
+        cost_flow_cap:
+            data: 6000 #Mexican Pesos/kW
+            index: monetary
+            dims: costs
+        
+        #This is the cost per kWh of battery energy capacity. Energy (kWh) → how much it can store
+        cost_storage_cap:
+            data: 3900 #Mexican Pesos / kWh
+            index: monetary
+            dims: costs
+        
+        # Yearly upkeep, including replacing worn cells, as a share of the investment. 3% is our own
+        # middle value: NREL uses 2.5% (2024) and 4% (2025).
+        cost_om_annual_investment_fraction:
+            data: 0.03
+            index: monetary
+            dims: costs
+    # --8<-- [end:battery]

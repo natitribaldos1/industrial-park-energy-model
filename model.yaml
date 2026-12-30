@@ -1,0 +1,133 @@
+# --8<-- [start:import]
+import: # Import other files from paths relative to this file
+  - "model_config/techs.yaml"
+  - "model_config/locations.yaml"
+# --8<-- [end:import]
+
+# --8< --[start:scenarios]
+
+##
+# Scenarios are optional, named combinations of overrides
+##
+scenarios:
+    grid_only_scenario: ["grid_only"]
+    PVroof_only_scenario: ["PVroof_only"]
+    PVroof_plus_battery_scenario: ["PVroof_plus_battery"]
+    PVroof_PVland_battery_scenario: ["PVroof_PVland_battery"]
+    PVroof_battery_grid_scenario: ["PVroof_battery_grid"]
+    PVroof_PVland_battery_grid_scenario: ["PVroof_PVland_battery_grid"]
+
+##
+# Overrides are the building blocks from which scenarios can be defined
+##
+overrides:
+    # active: false takes a technology out of the scenario
+    grid_only:
+        techs.pv_rooftop.active: false
+        techs.pv_land.active: false
+        techs.battery.active: false
+
+    # Without the grid, the roof alone can't meet the demand. ensure_feasibility: true lets
+    # these two scenarios leave some of it unmet, so the results show how much is missing.
+    PVroof_only:
+        config.build.ensure_feasibility: true
+        techs.supply_grid_power.active: false
+        techs.pv_land.active: false
+        techs.battery.active: false
+
+    PVroof_plus_battery:
+        config.build.ensure_feasibility: true
+        techs.supply_grid_power.active: false
+        techs.pv_land.active: false
+
+    PVroof_PVland_battery:
+        techs.supply_grid_power.active: false
+
+    PVroof_battery_grid:
+        techs.pv_land.active: false
+
+    PVroof_PVland_battery_grid: {}
+
+# --8<-- [end:scenarios]
+
+# --8<-- [start:config]
+config:
+    init:
+        name: Queretaro Industrial Park Energy Model
+        calliope_version: 0.7.0 # What version of Calliope this model is intended for
+        subset:
+            timesteps: ["2019-01-01", "2019-12-31"] # Subset of timesteps   
+        mode: base # Choices: base, operate, spores
+        math_paths:
+            power_charge: power_charge.yaml # CFE's monthly power charge
+            solar_ageing: solar_ageing.yaml # solar panels produce less each year
+        extra_math: [power_charge, solar_ageing]
+        pre_validate_math_strings: true # check these two files for typing mistakes before the run
+    build:
+        ensure_feasibility: false # all demand must be met; two scenarios above change this
+        backend: highs # free solver that comes with Calliope
+    solve:
+        solver: highs
+        solver_options:
+            mip_rel_gap: 0.002 # stop once within 0.2% of the best possible cost
+            output_flag: false # don't print the solver's own messages
+# --8<-- [end:config]
+
+# --8<-- [start:parameter_data_definitions]
+data_definitions:
+    #Calliope can optimize multiple objectives (e.g., cost, emissions). This line tells the model: Only optimize monetary cost
+    #objective_cost_weights: 
+        #data: 1 #Weight = 1 means: objective = monetary cost
+        #index: monetary
+        #dims: costs
+    
+    objective_cost_weights:
+        data: [1, 0] #Weight = 1 means: objective = monetary cost
+        index: [monetary, co2]
+        dims: costs
+        
+    #This is a very large number used to penalize unmet demand. So the solver will almost never allow unmet demand, unless absolutely necessary.
+    bigM: 1e6 
+    
+    #This sets the discount rate used for annualizing investment costs. Capital costs get converted into annualized costs.
+    # 10% without inflation, because the model keeps all prices the same for 25 years. It is the rate
+    # of Mexico's finance ministry for public projects since 2014 (asf.gob.mx, audit 2020-24), and the
+    # careful end of the sources. Bank loans cost about 8% without inflation (HR Ratings, 2026) and
+    # large solar projects 5.5 to 7.5% (IEA, 2024: iea.org/reports/cost-of-capital-observatory).
+    # results/15_interest_rate_7_percent.csv shows a test with 7%.
+    cost_interest_rate:
+        data: 0.10
+        index: monetary
+        dims: costs
+
+# --8<-- [end:parameter_data_definitions]
+
+# --8<-- [start:data-tables]
+data_tables:
+    demand:
+        # Made by demand.py from the number, size and working hours of the companies
+        table: data_tables/demand.csv   #units = kW
+        rows: timesteps
+        columns: [techs, nodes]
+        add_dims:
+            #This tells Calliope: These values represent demand sinks. Meaning: sink_use_equals = electricity demand. So the model must satisfy this demand.
+            inputs: sink_use_equals
+    pv_resource: #source is Renewables.ninja, capacity=1kW, system loss=0.1, tracking = none, tilt = 20, azimuth = 180
+        table: data_tables/pv_resource.csv #units=kW
+        rows: timesteps
+        add_dims:
+            inputs: source_use_max #source_use_equals → must use exactly this amount, source_use_max → can use up to this amount
+            techs: [pv_rooftop, pv_land]
+    grid_price: # energy only, made by grid_price.py from CFE's tariff for large connections (DIST, Bajio, 2026, without VAT)
+        table: data_tables/grid_price.csv #units = MXN/kWh, one price for each hour
+        rows: timesteps
+        columns: costs
+        add_dims:
+            inputs: cost_source_use
+            techs: supply_grid_power
+    evening_peak_hours: # the hours that count for the monthly power charge, see power_charge.yaml
+        table: data_tables/evening_peak_hours.csv
+        rows: [timesteps, month]
+        columns: inputs
+
+# --8<-- [end:data-tables]

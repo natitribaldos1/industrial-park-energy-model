@@ -1,0 +1,111 @@
+# The monthly power charge of CFE's tariff for large connections (DIST), added to Calliope's
+# equations. It is paid for each kW, every month. CFE looks at two numbers of kW:
+#   highest kW   the most power taken from the grid in the evening peak hours of the month
+#   formula kW   kWh of the month / (hours of the month x 0.74)
+# The park pays for the LOWER of the two. To keep the model fast, it picks the same one for
+# all 12 months: the formula kW, or the highest kW if a battery can bring that down.
+# Load factor 0.74: sidof.segob.gob.mx/notas/docFuente/5783862, table 2
+# It also adds the rent of the land for solar, because both are part of the same yearly costs.
+
+dimensions:
+  month:
+    title: Month
+    dtype: integer
+    ordered: true
+    iterator: month
+
+parameters:
+  cost_land_rent:
+    default: .nan
+    title: Rent of the land, MXN per m2 per year
+  capacity_price:
+    default: .nan
+    title: Capacity charge, MXN per kW per month
+  tariff_load_factor:
+    default: 0.74
+    title: CFE's load factor for DIST
+  evening_peak:
+    default: .nan
+    title: 1 for each evening peak hour, in its month
+  largest_kw_gap:
+    # Must be larger than any difference between the two. Highest demand of the year / 0.74 is
+    # always enough: 47,636 kW / 0.74 = 64,373, rounded up. Raise it if demand.py prints a higher peak.
+    default: 65000
+    title: Larger than any difference between the highest kW and the formula kW
+
+variables:
+  capacity_kw:
+    title: kW on which the capacity charge is paid
+    default: 0
+    unit: power
+    foreach: [nodes, techs, month]
+    where: capacity_price
+    bounds:
+      min: 0
+      max: .inf
+  pay_highest_kw:
+    title: 1 if the highest kW is the lower number, 0 if the formula kW is
+    default: 0
+    unit: integer
+    foreach: [nodes, techs]
+    where: capacity_price
+    domain: integer
+    bounds:
+      min: 0
+      max: 1
+
+global_expressions:
+  formula_kw:
+    title: kW that CFE works out from the energy of the month
+    default: 0
+    unit: power
+    foreach: [nodes, techs, month]
+    where: capacity_price
+    order: -2
+    equations:
+      - expression: >-
+          group_datetime(sum(flow_out, over=carriers), timesteps, month)
+          / (group_datetime(timestep_resolution, timesteps, month) * tariff_load_factor)
+  cost_power_charge:
+    title: Monthly power charge
+    default: 0
+    unit: cost
+    foreach: [nodes, techs, costs]
+    where: capacity_price AND [monetary] in costs
+    order: -1
+    equations:
+      - expression: >-
+          sum(capacity_kw * capacity_price, over=month)
+  cost_operation_fixed: # Calliope's fixed yearly costs, with the power charge and the land rent added
+    where: (cost_om_annual AND flow_cap) OR (cost_investment AND cost_om_annual_investment_fraction) OR cost_power_charge
+    equations:
+      - where: cost_power_charge
+        expression: cost_power_charge
+      - where: cost_land_rent
+        expression: >-
+          $annualisation_weight * (
+            sum(cost_om_annual * flow_cap, over=carriers) +
+            cost_land_rent * area_use
+          )
+      - where: NOT cost_power_charge AND NOT cost_land_rent
+        expression: >-
+          $annualisation_weight * (
+            sum(cost_om_annual * flow_cap, over=carriers) +
+            cost_investment * cost_om_annual_investment_fraction
+          )
+
+constraints:
+  capacity_kw_from_highest_kw:
+    description: Pay for the highest kW of the evening peak hours, if that is the lower number.
+    foreach: [nodes, techs, timesteps, month]
+    where: capacity_price AND evening_peak
+    equations:
+      - expression: >-
+          capacity_kw >= sum(flow_out, over=carriers)
+          - largest_kw_gap * (1 - pay_highest_kw)
+  capacity_kw_from_formula:
+    description: Pay for the formula kW, if that is the lower number.
+    foreach: [nodes, techs, month]
+    where: capacity_price
+    equations:
+      - expression: capacity_kw >= formula_kw - largest_kw_gap * pay_highest_kw

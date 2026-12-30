@@ -1,0 +1,7 @@
+# The newest results: run the model to get them back
+results/latest/
+results/unfinished/
+*.nc
+
+__pycache__/
+.venv/

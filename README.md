@@ -1,0 +1,69 @@
+# Industrial park energy model
+
+An energy model of an industrial park in Querétaro, Mexico, made with
+[Calliope](https://www.callio.pe/) for a master's course. It asks: what is the
+cheapest mix of solar panels, batteries and grid electricity that covers the
+park's demand in every hour of a year?
+
+## The files
+
+| File | What it holds |
+| --- | --- |
+| `run.py` | Runs everything, in this order: demand, grid prices, a check of the input files, all six scenarios, the table and the charts |
+| `demand.py` | Makes the electricity demand of every hour from the number, size and working hours of the companies |
+| `grid_price.py` | Makes the grid price of every hour and the evening peak hours from the tariff for large connections |
+| `charts.py` | Makes the page with charts |
+| `model.yaml` | Connects everything and defines the scenarios |
+| `model_config/techs.yaml` | The technologies: costs, efficiency, lifetime and limits such as roof area |
+| `model_config/locations.yaml` | Which technologies the park can use |
+| `power_charge.yaml` | Adds the tariff's monthly power charge and the land rent to the model |
+| `solar_ageing.yaml` | Works out how much the solar panels produce over their lifetime, from their yearly loss and the interest rate |
+| `data_tables/pv_resource.csv` | Input: what 1 kW of panels produces each hour (Renewables.ninja) |
+| `data_tables/tariff_dist_bajio_2026.csv` | Input: the monthly prices of the tariff |
+| Other files in `data_tables/` | Made by `demand.py` and `grid_price.py`. Don't edit them, the next run replaces them |
+
+## Run it
+
+Needs Python 3.12. The first time:
+
+    pip install -r requirements.txt
+
+After every change, one command does everything in about 2 minutes:
+
+    python run.py
+
+It puts the table (`table.csv`), the charts (`charts.html`, opens in any browser) and the
+results of every hour in `results/latest/`. Each run replaces the one before. To also keep
+the table, give it a name:
+
+    python run.py --save 19_new_battery_price
+
+The solver, HiGHS, is free and comes with Calliope. With a Gurobi licence, add
+`--solver gurobi`.
+
+## Results
+
+| Scenario | Demand met | MXN per kWh | Tonnes of CO₂ per year | Payback |
+| --- | --- | --- | --- | --- |
+| 1. Grid only | 100% | 2.40 | 110,000 | – |
+| 2. Rooftop solar and batteries | 51% | 3.85 | 0 | – |
+| 3. Rooftop solar, batteries and grid | 100% | 1.80 | 60,000 | 5.1 years |
+| 4. Rooftop and land solar, batteries | 100% | 5.14 | 0 | 24 years |
+
+In scenario 3, solar meets about 46% of the demand. The CO₂ covers electricity use only, not
+making the panels and batteries. The model treats the whole park as one grid connection,
+which is probably not how the park works today.
+
+`results/20_holidays_and_grid_limit.csv` holds these results in full. `results/00_original.csv`
+holds the results of the first version, and every later change has its own numbered table.
+
+## Credits
+
+This started as a group project of four people for a master's course.
+
+The solar data comes from [Renewables.ninja](https://www.renewables.ninja/) and is licensed as
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so it can't be used commercially.
+The method is described in S. Pfenninger and I. Staffell (2016), *Energy* 114, pp. 1251–1265,
+[doi.org/10.1016/j.energy.2016.08.060](https://doi.org/10.1016/j.energy.2016.08.060).
+
+The sources of the other inputs are in the comments next to each value.
